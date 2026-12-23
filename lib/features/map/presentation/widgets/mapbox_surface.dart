@@ -48,9 +48,11 @@ class MapboxSurface extends StatefulWidget {
   State<MapboxSurface> createState() => _MapboxSurfaceState();
 }
 
-class _MapboxSurfaceState extends State<MapboxSurface> {
+class _MapboxSurfaceState extends State<MapboxSurface>
+    with WidgetsBindingObserver {
   MapboxController? _controller;
   Timer? _loadingTimeout;
+  Timer? _lightingRefresh;
   bool _styleReady = false;
   bool _applyScheduled = false;
   bool _moveCameraPending = false;
@@ -61,6 +63,7 @@ class _MapboxSurfaceState extends State<MapboxSurface> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initialViewport = CameraViewportState(
       center: MapboxController.pointFor(widget.state.center),
       zoom: widget.state.zoom,
@@ -70,6 +73,22 @@ class _MapboxSurfaceState extends State<MapboxSurface> {
     _loadingTimeout = Timer(const Duration(seconds: 30), () {
       if (mounted && !_styleReady) widget.onFailure();
     });
+    _lightingRefresh = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        _refreshCurrentLighting();
+      }
+    });
+  }
+
+  void _refreshCurrentLighting() {
+    if (mounted && _styleReady && widget.state.lightingAt == null) {
+      _scheduleApply(moveCamera: false);
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshCurrentLighting();
   }
 
   @override
@@ -222,7 +241,9 @@ class _MapboxSurfaceState extends State<MapboxSurface> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _loadingTimeout?.cancel();
+    _lightingRefresh?.cancel();
     _controller?.dispose();
     super.dispose();
   }

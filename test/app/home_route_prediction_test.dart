@@ -75,6 +75,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('departure time updates map lighting before any route request', (
+    tester,
+  ) async {
+    await mount(tester);
+    expect(container.read(mapProvider).lightingAt, predictionDeparture.toUtc());
+    final afternoon = DateTime.parse('2026-10-28T15:00:00+09:00');
+    container
+        .read(routePredictionOptionsProvider.notifier)
+        .setDepartureAt(afternoon);
+    await tester.pumpAndSettle();
+    expect(container.read(mapProvider).lightingAt, afternoon.toUtc());
+    expect(repository.queries, isEmpty);
+    container
+        .read(routePredictionOptionsProvider.notifier)
+        .setDepartureAt(null);
+    await tester.pumpAndSettle();
+    expect(container.read(mapProvider).lightingAt, isNull);
+    expect(repository.queries, isEmpty);
+  });
+
   testWidgets(
     'two comparable cards preserve paths and hide diagnostics until requested',
     (tester) async {

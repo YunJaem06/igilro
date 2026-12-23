@@ -152,9 +152,13 @@ class _HomePageState extends ConsumerState<HomePage>
       if (selection.origin != null) selection.origin!.coordinate,
       if (selection.destination != null) selection.destination!.coordinate,
     ]);
-    if (ref.read(routeSearchKindProvider) == RouteSearchKind.prediction &&
-        model != null) {
-      ref.read(mapProvider.notifier).setLightingTime(model.evaluatedAt);
+    if (ref.read(routeSearchKindProvider) == RouteSearchKind.prediction) {
+      ref
+          .read(mapProvider.notifier)
+          .setLightingTime(
+            model?.evaluatedAt ??
+                ref.read(routePredictionOptionsProvider).departureAt,
+          );
     } else {
       ref.read(mapProvider.notifier).setLightingTime(null);
     }
