@@ -8,6 +8,7 @@ import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import '../../../../core/geo/geo_coordinate.dart';
 import '../adapters/mapbox_controller.dart';
+import '../state/map_camera_settings.dart';
 import '../state/map_marker.dart';
 import '../state/map_state.dart';
 import '../state/map_overlays.dart';
@@ -68,7 +69,10 @@ class _MapboxSurfaceState extends State<MapboxSurface>
       center: MapboxController.pointFor(widget.state.center),
       zoom: widget.state.zoom,
       bearing: widget.state.bearing,
-      pitch: widget.state.is3D ? 55 : 0,
+      pitch: MapCameraSettings.pitch(
+        is3D: widget.state.is3D,
+        overview: widget.state.framedCoordinates.isNotEmpty,
+      ),
     );
     _loadingTimeout = Timer(const Duration(seconds: 30), () {
       if (mounted && !_styleReady) widget.onFailure();

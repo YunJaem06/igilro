@@ -2,6 +2,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../../core/geo/geo_coordinate.dart';
 import '../state/map_state.dart';
+import '../state/map_camera_settings.dart';
 
 part 'map_notifier.g.dart';
 
@@ -32,7 +33,7 @@ class MapNotifier extends _$MapNotifier {
         bearing: bearing,
         followLocation: true,
         framedCoordinates: const [],
-        zoom: 18,
+        zoom: MapCameraSettings.followingZoom,
         cameraRevision: state.cameraRevision + 1,
       );
 
@@ -53,7 +54,7 @@ class MapNotifier extends _$MapNotifier {
     currentLocation: coordinate,
     framedCoordinates: const [],
     followLocation: false,
-    zoom: 16,
+    zoom: MapCameraSettings.locationZoom,
     // Repeated taps must recenter even after the user drags the map away.
     cameraRevision: state.cameraRevision + 1,
   );
@@ -64,7 +65,7 @@ class MapNotifier extends _$MapNotifier {
     framedCoordinates: const [],
     followLocation: false,
     bearing: 0,
-    zoom: 18,
+    zoom: MapCameraSettings.detailZoom,
     cameraRevision: state.cameraRevision + 1,
   );
 

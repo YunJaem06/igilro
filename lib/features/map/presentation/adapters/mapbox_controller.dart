@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import '../../../../core/geo/geo_coordinate.dart';
-import '../../../../core/geo/solar_position.dart';
+import '../state/map_camera_settings.dart';
+import '../state/map_lighting.dart';
 import '../state/map_marker.dart';
 import '../state/map_state.dart';
 import '../state/map_overlays.dart';
@@ -48,6 +49,7 @@ final class MapboxController {
   List<GeoCoordinate> _lastAlternativePath = const [];
   bool _disposed = false;
   String? _lastLightKey;
+  String? _lastLightPreset;
   Future<void> _pending = Future.value();
 
   Future<void> initialize() => _enqueue(() async {
@@ -71,6 +73,7 @@ final class MapboxController {
     _lastLocation = null;
     _accessById.clear();
     _lastLightKey = null;
+    _lastLightPreset = null;
     await _map.setStyleImportConfigProperty('basemap', 'show3dObjects', true);
     if (_disposed) return;
     _lastMarkers = const [];
@@ -216,20 +219,29 @@ final class MapboxController {
         '${instant.millisecondsSinceEpoch ~/ 60000}:'
         '${state.center.latitude.toStringAsFixed(2)}:${state.center.longitude.toStringAsFixed(2)}';
     if (key != _lastLightKey) {
-      final sun = SolarPosition.at(state.center, instant);
+      final lighting = MapLighting.at(state.center, instant);
+      if (lighting.preset != _lastLightPreset) {
+        await _map.setStyleImportConfigProperty(
+          'basemap',
+          'lightPreset',
+          lighting.preset,
+        );
+        if (_disposed) return;
+        _lastLightPreset = lighting.preset;
+      }
       await _map.setLights(
         AmbientLight(
           id: 'igilro.ambient',
-          intensity: sun.altitude > 0 ? 0.55 : 0.3,
+          intensity: lighting.ambientIntensity,
           color: 0xFFFFFFFF,
         ),
         DirectionalLight(
           id: 'igilro.sun',
-          castShadows: sun.altitude > 0,
-          direction: [sun.azimuth, (90 - sun.altitude).clamp(0.0, 90.0)],
-          intensity: sun.altitude > 0 ? 0.8 : 0,
-          shadowIntensity: 0.8,
-          color: 0xFFFFF5E6,
+          castShadows: lighting.castsShadows,
+          direction: [lighting.sun.azimuth, lighting.polarAngle],
+          intensity: lighting.sunlightIntensity,
+          shadowIntensity: lighting.shadowIntensity,
+          color: lighting.sunlightColor,
         ),
       );
       _lastLightKey = key;
@@ -242,11 +254,17 @@ final class MapboxController {
               center: pointFor(state.center),
               zoom: state.zoom,
               bearing: state.followLocation ? state.bearing : 0,
-              pitch: state.is3D ? 55 : 0,
+              pitch: MapCameraSettings.pitch(is3D: state.is3D, overview: false),
             )
           : await _map.cameraForCoordinatesPadding(
               state.framedCoordinates.map(pointFor).toList(growable: false),
-              CameraOptions(bearing: 0, pitch: state.is3D ? 55 : 0),
+              CameraOptions(
+                bearing: 0,
+                pitch: MapCameraSettings.pitch(
+                  is3D: state.is3D,
+                  overview: true,
+                ),
+              ),
               MbxEdgeInsets(
                 top: math.min(
                   viewportSize.height * 0.35,
@@ -278,6 +296,7 @@ final class MapboxController {
                   .toList(),
             ),
             lineColor: 0xFF94A59D,
+            lineEmissiveStrength: 1,
             lineWidth: 5,
             lineBorderWidth: 1,
             lineBorderColor: 0xFFFFFFFF,
@@ -352,6 +371,7 @@ final class MapboxController {
                 .toList(growable: false),
           ),
           lineColor: MapRouteColors.neutral,
+          lineEmissiveStrength: 1,
           lineWidth: 6,
           lineBorderColor: 0xFFFFFFFF,
           lineBorderWidth: 2,
@@ -370,6 +390,7 @@ final class MapboxController {
             lineColor: segment.state == MapShadeState.shade
                 ? MapRouteColors.shade
                 : MapRouteColors.sunlight,
+            lineEmissiveStrength: 1,
             lineWidth: 6,
             lineBorderColor: 0xFFFFFFFF,
             lineBorderWidth: 2,

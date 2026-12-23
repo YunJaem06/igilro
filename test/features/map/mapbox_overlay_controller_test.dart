@@ -20,6 +20,53 @@ import '../../helpers/fake_prediction_repository.dart';
 
 void main() {
   testWidgets(
+    'time changes and style reloads restore solar lighting without duplicate writes',
+    (tester) async {
+      await tester.runAsync(() async {
+        final native = _Map();
+        final controller = MapboxController(MapboxMap(native));
+        await controller.initialize();
+        var state = MapState(
+          lightingAt: DateTime.parse('2026-10-28T09:00:00+09:00'),
+        );
+        Future<void> apply() => controller.apply(
+          state,
+          const [],
+          moveCamera: false,
+          viewportSize: const ui.Size(360, 600),
+        );
+        await apply();
+        final morning = native.style.sun!.direction!.first!;
+        expect(native.style.configs['lightPreset'], 'day');
+        state = state.copyWith(
+          lightingAt: state.lightingAt!.add(const Duration(seconds: 30)),
+        );
+        await apply();
+        expect(native.style.lightWrites, 1);
+        state = state.copyWith(
+          lightingAt: DateTime.parse('2026-10-28T12:00:00+09:00'),
+        );
+        await apply();
+        expect(native.style.sun!.direction!.first!, greaterThan(morning));
+        expect(native.style.lightWrites, 2);
+        state = state.copyWith(
+          lightingAt: DateTime.parse('2026-10-28T21:00:00+09:00'),
+        );
+        await apply();
+        expect(native.style.sun!.castShadows, false);
+        expect(native.style.sun!.intensity, 0);
+        expect(native.style.configs['lightPreset'], 'night');
+        await controller.initialize();
+        await apply();
+        expect(native.style.lightWrites, 4);
+        expect(native.style.sun!.castShadows, false);
+        expect(native.style.configs['lightPreset'], 'night');
+        controller.dispose();
+      });
+    },
+  );
+
+  testWidgets(
     'guidance points preserve GPS, cache equal updates, restore after style reload and clear on route change',
     (tester) async {
       await tester.runAsync(() async {
@@ -304,6 +351,28 @@ class _Map extends Fake implements platform.MapboxMapPlatformInterface {
 }
 
 class _Style extends Fake implements platform.StylePlatformInterface {
+  DirectionalLight? sun;
+  int lightWrites = 0;
+  final configs = <String, Object>{};
+
+  @override
+  Future<void> setLights(
+    AmbientLight ambient,
+    DirectionalLight directional,
+  ) async {
+    sun = directional;
+    lightWrites++;
+  }
+
+  @override
+  Future<void> setStyleImportConfigProperty(
+    String importId,
+    String config,
+    Object value,
+  ) async {
+    configs[config] = value;
+  }
+
   Completer<void>? sourceStarted;
   Future<void>? pendingSource;
   final layers = <String>{};

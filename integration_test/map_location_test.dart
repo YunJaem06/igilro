@@ -15,6 +15,7 @@ import 'package:igilro/features/location/presentation/providers/location_notifie
 import 'package:igilro/features/map/presentation/providers/map_notifier.dart';
 import 'package:igilro/features/map/presentation/adapters/mapbox_controller.dart';
 import 'package:igilro/features/map/presentation/state/map_state.dart';
+import 'package:igilro/features/map/presentation/state/map_camera_settings.dart';
 import 'package:igilro/features/map/presentation/widgets/mapbox_surface.dart';
 import 'package:igilro/features/route_search/presentation/providers/route_selection_notifier.dart';
 import 'package:igilro/features/route_search/domain/entities/route_query.dart';
@@ -101,7 +102,10 @@ void main() {
     expect(container.read(mapProvider).status, MapLoadStatus.ready);
 
     // Grant access after installation or accept the native permission dialog.
-    expect((await nativeMap!.getCameraState()).pitch, closeTo(55, 1));
+    expect(
+      (await nativeMap!.getCameraState()).pitch,
+      closeTo(MapCameraSettings.detailPitch, 1),
+    );
     await tester.tap(find.byKey(const ValueKey('route-origin')));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.ensureVisible(find.text('현재 위치에서 출발'));
@@ -220,7 +224,7 @@ void main() {
     await tester.tap(find.byTooltip('3D로 보기'));
     await tester.pump();
     expect(container.read(mapProvider).is3D, true);
-    await _waitForPitch(tester, nativeMap!, 55);
+    await _waitForPitch(tester, nativeMap!, MapCameraSettings.overviewPitch);
 
     // Recreating style managers must restore an unchanged route and its pins.
     final readyBeforeReload = styleReadyCount;

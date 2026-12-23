@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../../../core/geo/geo_coordinate.dart';
+import 'map_camera_settings.dart';
 
 part 'map_state.freezed.dart';
 
@@ -11,7 +12,7 @@ abstract class MapState with _$MapState {
   const factory MapState({
     @Default(GeoCoordinate(latitude: 37.5476, longitude: 127.0385))
     GeoCoordinate center,
-    @Default(16) double zoom,
+    @Default(MapCameraSettings.initialZoom) double zoom,
     @Default(true) bool is3D,
     @Default(false) bool followLocation,
     @Default(0) double bearing,

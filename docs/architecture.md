@@ -145,7 +145,9 @@ PredictedShadeSegment는 SHADE/SUNLIGHT·전체 꺾임 좌표·누적 거리와 
 
 MapboxController는 GeoJSON source와 bounds fill/outline·보행망 layer를 관리하고, 대안 경로 → 선택 전체 경로 → 그늘 구간 → 스냅 끝점·현재 위치·선택 핀 순서로 annotation manager를 생성한다. 출입 지점의 SDK tap ID를 MapAccessPoint로 변환하며 앱에서 출발·도착을 확정한다. 스타일 재로딩은 모든 source·manager·렌더링 캐시를 다시 구성한다. DTO와 경로 Domain은 지도 feature로 전달하지 않는다.
 
-3D 조명은 SolarPosition과 Mapbox의 ambient/directional light를 사용한다. evaluatedAt을 조명 기준으로 쓰되 Mapbox 건물과 서버 공공 3D 자료는 다르다. 경로 색상은 서버 shadeSegments만 사용하며 전체 비율에서 구간·접근선·그림자 polygon을 만들지 않는다. 기존 위치 안내에는 색상 구간으로 쪼갠 선이 아닌 선택한 전체 경로를 전달한다.
+3D 조명은 SolarPosition을 순수 MapLighting 값으로 변환하고 MapboxController에서 basemap preset과 ambient/directional light에 적용한다. 검색 전에는 선택한 출발 시각, 성공 후에는 evaluatedAt을 기준으로 삼는다. 시각을 지정하지 않은 지도는 MapboxSurface가 전경에서 1분마다, 앱 복귀 시 조명만 갱신하며 카메라를 이동시키지 않는다. 스타일 재로딩은 조명 캐시도 초기화한다. MapCameraSettings가 근접 화면 60도·전체 범위 40도·2D 0도와 확대 수준을 공유한다.
+
+Mapbox 건물과 서버 공공 3D 자료는 다르다. 경로 색상은 서버 shadeSegments만 사용하며 전체 비율에서 구간·접근선·그림자 polygon을 만들지 않는다. 선택·대안·구간 경로선은 lineEmissiveStrength를 적용해 낮과 밤 모두 색을 읽을 수 있게 한다. 기존 위치 안내에는 색상 구간으로 쪼갠 선이 아닌 선택한 전체 경로를 전달한다.
 
 실제 서버 확인은 `tool/verify_route_predictions.dart`에서 수행한다. 같은 좌표·시각으로 예측 fastest와 shade를 각각 호출하고 평가 시각·보행 그래프 버전·예측 장면 버전·snapping을 비교한다. 고정 수치 확인은 선택 사항이며 데이터 갱신 후에는 일반 동등성 확인만 실행할 수 있다. 2026-10-27에 캡처한 실제 전체 응답은 테스트 fixture이며 앱에서 응답을 고정 반환하는 코드가 아니다.
 

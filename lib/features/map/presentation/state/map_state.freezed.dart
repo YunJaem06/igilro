@@ -448,7 +448,7 @@ extension MapStatePatterns on MapState {
 class _MapState implements MapState {
   const _MapState({
     this.center = const GeoCoordinate(latitude: 37.5476, longitude: 127.0385),
-    this.zoom = 16,
+    this.zoom = MapCameraSettings.initialZoom,
     this.is3D = true,
     this.followLocation = false,
     this.bearing = 0,

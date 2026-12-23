@@ -85,7 +85,7 @@ final class MapNotifierProvider
   }
 }
 
-String _$mapNotifierHash() => r'd2ebf4652245c984716893c4a0678c5a63dec42e';
+String _$mapNotifierHash() => r'fa3ce856ca77f5d88948491e73bba34a043eb430';
 
 abstract class _$MapNotifier extends $Notifier<MapState> {
   MapState build();
